@@ -2,7 +2,8 @@
 
 A lightweight browser strategy game set in Bustos, Bulacan. It displays the
 municipality's 14 barangay boundaries and simulates land purchases, village
-building, resident growth, daily production, and level-based borrowing.
+building, autonomous NPC settlements, real-time production, and level-based
+borrowing.
 
 ## Download and set up
 
@@ -93,12 +94,16 @@ boundary map remain usable if the imagery is unavailable.
 
 1. The game opens at your starter village in Bonga Mayor, with a home, farm,
    starter land, resources, and ₱1,500,000.
-2. Click a plot on the map to inspect it. Green plots are yours; click an
-   unowned plot to preview it.
-3. To claim a plot, set its game land area and click **Buy next plot**. Choose
-   a building in the panel and click **Build**.
-4. Click **Back to village** to return to the barangay map. Click **End day**
-   to collect production and advance village growth.
+2. Select the **Land** tab to choose a barangay and claim a plot. NPC village
+   plots are reserved; each plot has an access link to a mapped road.
+3. Choose an owned plot on the map, then use the **Build** tab to construct a
+   building. NPC village plots show their level, population, and upgrades when
+   selected.
+4. Production, loan interest, and NPC village growth advance automatically
+   using your computer's local date and time. No **End day** button is needed.
+5. Use the tabs to switch between Village, Land, Build, Finance, and Barangays.
+   The page stays within the window; on narrow screens, use the **Map** and
+   **Game sections** buttons to switch views.
 
 Your progress is saved in this browser. The plot map and inside-lot view are
 illustrative game graphics, not actual property surveys or photographs.
@@ -112,12 +117,20 @@ illustrative game graphics, not actual property surveys or photographs.
 - Buy land to claim more space, then select an empty green plot and build.
   The 10×10 plot grid is an illustrative game board, not actual property
   boundaries.
+- See five autonomous NPC villages in every barangay. Their plots are reserved
+  for them; each settlement earns resources, grows its population, and upgrades
+  its buildings at local midnight, including while the game is closed.
 - Construct houses, farms, markets, and lumber yards on owned land.
-- Advance game days to collect market income, produce food and wood, and accrue
-  loan interest.
-- Earn experience from land purchases, buildings, and game days to level up.
+- Automatically collect market income, produce food and wood, and accrue
+  interest as real local dates pass.
+- Earn experience from land purchases and buildings to level up.
 - View OpenStreetMap road lines over the satellite imagery using the same map
-  projection; roads are shared infrastructure, not owned land.
+  projection. Every illustrative plot has an access link to a mapped road;
+  plots with one nearby mapped road appear larger. NPC village icons are shown
+  on their reserved plots in the barangay map. Roads are shared infrastructure,
+  not owned land.
+- Use the Village, Land, Build, Finance, and Barangays tabs instead of scrolling
+  the full page. The map and game sections can be switched on narrow screens.
 - Click any game plot to open its inside-lot view. The displayed plot footprint
   scales with its recorded square metres; return with **Back to village**.
 - Drag to pan, use the wheel or zoom buttons, and reset the map view.
@@ -126,26 +139,31 @@ illustrative game graphics, not actual property surveys or photographs.
 - Start with ₱1,500,000 and borrow up to the current level's outstanding-credit
   cap (₱1,500,000 at level 1); repaying loans frees credit.
 - Borrow and repay prototype loans from fictionalized Philippine bank brands.
-- Daily promo APRs and daily interest accrual are simulated locally in the
+- Daily promo APRs and elapsed-time interest are simulated locally in the
   browser; loans retain their APR from the day they were taken.
 - Game state is saved in browser local storage.
 
 ## Core game rules
 
 - Each land purchase claims the selected virtual plot and records its entered
-  square metres. Plot footprints scale with the recorded area so larger
-  purchases appear larger. Road geometry is a separate OSM layer;
-  roads are shared and never included in owned land or building area.
+  square metres. Plot footprints scale with the recorded area and nearby road
+  options; each has an illustrative access connector to its nearest OSM road.
+  These access links are game graphics, not actual property frontages. Roads
+  are shared infrastructure and never included in owned land or building area.
+- Five NPC villages occupy reserved plots in each barangay. They have separate
+  treasuries, resources, populations, and levels; each local day they earn
+  resources, grow, and upgrade when they can afford the next level. They
+  continue progressing across time while the browser is closed.
 - A house costs ₱100,000, 30 wood, and 100 sqm, and adds four villagers. A farm
   costs ₱180,000, 20 wood, and 250 sqm, and produces 15 food per day. A market
   costs ₱260,000, 35 wood, and 150 sqm, and earns ₱12,000 per day. A lumber
   yard costs ₱150,000, 25 wood, and 200 sqm, and produces 20 wood per day.
-- Each game day charges one day of loan interest, consumes one food per
-  villager, collects market income, and applies farm/lumber production.
-- Land purchases award 25 XP, buildings award 30 XP, and ending a day awards
-  5 XP. Level thresholds are 0, 100, 250, 450, and 700 XP; borrowing caps are
-  ₱1.5M, ₱3M, ₱5M, ₱8M, and ₱12M respectively. The cap applies to combined
-  outstanding loans.
+- At each local midnight the game consumes one food per villager, collects
+  market income, and applies farm/lumber production. Loan interest accrues
+  continuously from actual elapsed time.
+- Land purchases award 25 XP and buildings award 30 XP. Level thresholds are
+  0, 100, 250, 450, and 700 XP; borrowing caps are ₱1.5M, ₱3M, ₱5M, ₱8M, and
+  ₱12M respectively. The cap applies to combined outstanding loans.
 
 ## Rebuild the map
 
@@ -170,10 +188,10 @@ OpenStreetMap-derived; attribution is included in the map. Road geometry is
 for visual alignment and is not an official road survey. OpenStreetMap data is
 available under the Open Database License (ODbL).
 
-Land prices, bank APRs, promotions, credit tiers, game plots, and resident
-markers and the inside-lot scene are illustrative game content. The plot grid
-is not cadastral data, and
-the simulated NPCs are not real residents or a complete resident registry.
+Land prices, bank APRs, promotions, credit tiers, plot-road access links, and
+NPC village locations and economies are illustrative game content. The plot
+grid is not cadastral data, and NPC villages are not real settlements or a
+resident registry.
 Nothing is verified current property information, an actual bank product, or
 financial advice. The prototype does not connect to banks, a server, or other
 players.
