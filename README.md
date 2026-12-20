@@ -77,6 +77,36 @@ server at [http://localhost:8000](http://localhost:8000). Open that address in
 a modern browser. Keep the terminal running while you play; press `Ctrl+C`
 there to stop the server.
 
+## Update an older download
+
+If the page still shows **End day**, yellow resident dots, or the old scrolling
+layout, it is serving an older project copy. Stop its server with `Ctrl+C`
+before updating. After updating, reload the browser with `Ctrl+F5`.
+
+For a Git checkout, open PowerShell or a terminal in the project folder and
+run:
+
+```powershell
+git pull
+$env:PYTHONUTF8 = '1'
+py -3 tools/manage_game.py
+```
+
+For a ZIP download in Windows PowerShell, keep the old copy as a backup by
+renaming it:
+
+```powershell
+$projectPath = Join-Path $HOME 'bustos-village-strategy'
+if (Test-Path $projectPath) {
+    $backupName = 'bustos-village-strategy-backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+    Rename-Item -LiteralPath $projectPath -NewName $backupName
+}
+```
+
+Then paste the automatic PowerShell setup block from **Download and set up**
+again. It downloads a fresh ZIP, rebuilds the page, and starts the updated
+game. The backup folder is left in your user directory.
+
 The boundary GeoJSON is bundled with the project. The road GeoJSON is bundled
 too, and is downloaded automatically from OpenStreetMap if it is missing. To
 fetch a fresh road extract and rebuild the game, run:
