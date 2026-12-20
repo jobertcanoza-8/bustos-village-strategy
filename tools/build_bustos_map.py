@@ -225,6 +225,79 @@ def sample_residents(feature, project, count=12):
     return residents
 
 
+def connected_roads(features, project):
+    villages = [
+        {
+            "name": feature["properties"]["name"],
+            "center": project(*label_coordinate(feature)),
+        }
+        for feature in features
+    ]
+    candidates = []
+    for first in range(len(villages)):
+        for second in range(first + 1, len(villages)):
+            x1, y1 = villages[first]["center"]
+            x2, y2 = villages[second]["center"]
+            candidates.append((math.hypot(x2 - x1, y2 - y1), first, second))
+    parents = list(range(len(villages)))
+
+    def find(index):
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    road_markup = []
+    connections = []
+    for _, first, second in sorted(candidates):
+        root_first, root_second = find(first), find(second)
+        if root_first == root_second:
+            continue
+        parents[root_second] = root_first
+        x1, y1 = villages[first]["center"]
+        x2, y2 = villages[second]["center"]
+        distance = math.hypot(x2 - x1, y2 - y1)
+        bend = min(24, distance * .12) * (1 if len(connections) % 2 else -1)
+        middle_x, middle_y = (x1 + x2) / 2, (y1 + y2) / 2
+        control_x = middle_x - (y2 - y1) / distance * bend
+        control_y = middle_y + (x2 - x1) / distance * bend
+        route_id = f"regional-road-{len(connections) + 1}"
+        path_data = (
+            f"M {x1:.2f},{y1:.2f} Q {control_x:.2f},{control_y:.2f} "
+            f"{x2:.2f},{y2:.2f}"
+        )
+        road_markup.append(
+            f'<path class="road-casing" d="{path_data}"/>'
+            f'<path class="road" id="{route_id}" d="{path_data}">'
+            f'<title>Shared road: {html.escape(villages[first]["name"])} to '
+            f'{html.escape(villages[second]["name"])}</title></path>'
+        )
+        if len(connections) % 3 == 0:
+            road_markup.append(
+                f'<circle class="traffic-car" r="3.2" fill="#ffd45c">'
+                f'<title>Simulated village traffic</title><animateMotion '
+                f'dur="{24 + len(connections) * 2}s" begin="-{len(connections) * 3}s" '
+                f'repeatCount="indefinite"><mpath href="#{route_id}"/>'
+                f'</animateMotion></circle>'
+            )
+        connections.append((villages[first]["name"], villages[second]["name"]))
+
+    settlement_markup = []
+    for village in villages:
+        x, y = village["center"]
+        settlement_markup.append(
+            f'<g class="village-node" data-name="{html.escape(village["name"], quote=True)}" '
+            f'transform="translate({x:.2f} {y:.2f})" role="button" tabindex="0" '
+            f'aria-label="Open {html.escape(village["name"])} village">'
+            '<circle class="village-pulse" r="12"/>'
+            '<path class="village-house" d="M-7 1 L0-5 L7 1 V7 H-7 Z"/>'
+            '<rect class="village-window" x="-2" y="2" width="4" height="5"/>'
+            f'<title>{html.escape(village["name"])} · village center</title>'
+            '</g>'
+        )
+    return "".join(road_markup), "".join(settlement_markup), connections
+
+
 def label_coordinate(feature):
     geometry = feature["geometry"]
     ring = (
@@ -262,6 +335,7 @@ def build():
     project_screen, project_pixel = screen_projector(features)
 
     svg_elements = []
+    label_elements = []
     sidebar_buttons = []
     territory_data = []
     coordinates = [
@@ -298,7 +372,7 @@ def build():
             f"<title>{escaped_name}</title></path>"
         )
         label_x, label_y = project_screen(*label_coordinate(feature))
-        svg_elements.append(
+        label_elements.append(
             f'<text class="label" x="{label_x:.2f}" y="{label_y:.2f}" '
             f'aria-hidden="true">{escaped_name}</text>'
         )
@@ -317,10 +391,13 @@ def build():
 
     data_script = json.dumps(territory_data, ensure_ascii=False)
     satellite_script = "".join(satellite_tiles)
+    road_script, village_script, road_connections = connected_roads(
+        features, project_screen
+    )
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bustos Land Economy Preview</title>
+<title>Bustos Village Strategy</title>
 <style>
 :root{{color-scheme:light;--ink:#17243a;--muted:#65748b;--accent:#db3152;--paper:#f6f7f3;--line:#d8dfdf}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--paper);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}}
@@ -328,34 +405,41 @@ header{{padding:22px clamp(18px,4vw,48px);background:#fff;border-bottom:1px soli
 main{{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:18px clamp(14px,3vw,36px);max-width:1700px;margin:auto}}
 .map-card,.panel{{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #17243a0a}}
 .map-card{{min-height:450px;display:flex;flex-direction:column;overflow:hidden;padding:10px;background:#1a2e2c}}.map-toolbar{{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;padding:2px 2px 10px;color:#fff}}.map-toolbar button{{border:1px solid #ffffff55;background:#182b2bcc;color:#fff;border-radius:8px;padding:8px 12px;font-weight:650}}.map-toolbar button.active{{background:#db3152;border-color:#db3152}}.map-note{{margin-left:auto;font-size:12px;color:#e3e8e3}}
-svg{{display:block;width:100%;height:auto;max-height:calc(100vh - 225px);min-height:420px;background:#334739;border-radius:10px}}
+svg{{display:block;width:100%;height:auto;max-height:calc(100vh - 225px);min-height:420px;background:#334739;border-radius:10px;touch-action:none;cursor:grab}}svg.dragging{{cursor:grabbing}}
 .satellite-tile{{pointer-events:none}}.territory{{stroke:#fff;stroke-width:1.55;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .15s,filter .15s;fill-opacity:.16}}.territory:hover{{filter:brightness(1.14);stroke-width:2.6}}.territory.selected{{fill:#ed405a;fill-opacity:.32;stroke:#fff;stroke-width:3}}
 .label{{font:600 13px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;fill:#fff;paint-order:stroke;stroke:#13231d;stroke-width:4px;stroke-linejoin:round;pointer-events:none}}
 .lot{{fill:#d7e8bb22;stroke:#f2f7e9aa;stroke-width:.7;vector-effect:non-scaling-stroke;cursor:pointer}}.lot:hover,.lot.selected{{fill:#f4bdc877;stroke:#fff;stroke-width:1.8}}.lot.owned{{fill:#44d58a77;stroke:#c8ffe0;stroke-width:1.5}}.lot.owned.selected{{fill:#27c875aa;stroke:#fff;stroke-width:2}}.villager-marker{{fill:#ffcc45;stroke:#192820;stroke-width:1.4;vector-effect:non-scaling-stroke}}.player-villager{{fill:#8ee6ff;stroke:#102833;stroke-width:1.2;vector-effect:non-scaling-stroke}}.villager-label{{font:600 10px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#18291f;stroke-width:3px;pointer-events:none}}
-.panel{{padding:17px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}}.eyebrow{{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:750;margin:14px 0 7px}}
+.road-casing,.road{{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}}.road-casing{{stroke:#29332f;stroke-width:9;vector-effect:non-scaling-stroke;opacity:.92}}.road{{stroke:#f5d894;stroke-width:4;stroke-dasharray:1 0;vector-effect:non-scaling-stroke;pointer-events:none}}.traffic-car{{stroke:#49351a;stroke-width:1;pointer-events:none}}.village-node{{cursor:pointer;pointer-events:all}}.village-pulse{{fill:#ffcf5b22;stroke:#ffcf5b;stroke-width:1.5;vector-effect:non-scaling-stroke;animation:villagePulse 2.8s ease-out infinite;transform-box:fill-box;transform-origin:center}}.village-house{{fill:#f1a75a;stroke:#442c21;stroke-width:1.5;vector-effect:non-scaling-stroke}}.village-window{{fill:#fff0bd;pointer-events:none}}@keyframes villagePulse{{0%{{transform:scale(.7);opacity:.9}}100%{{transform:scale(1.8);opacity:0}}}}.villager-marker{{fill:#ffcc45;stroke:#192820;stroke-width:1.4;vector-effect:non-scaling-stroke}}.player-villager{{fill:#8ee6ff;stroke:#102833;stroke-width:1.2;vector-effect:non-scaling-stroke}}.villager-label{{font:600 10px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#18291f;stroke-width:3px;pointer-events:none}}
+.panel{{padding:17px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}}.eyebrow{{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:750;margin:14px 0 7px}}.starter-guide{{background:#e8f4eb;border-color:#c3dfca;color:#284f34}}
 h2{{font-size:21px;margin:2px 0 6px}}.muted{{color:var(--muted)}}.money{{font-weight:750;font-size:19px}}.stats{{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}}.stat{{padding:10px;border-radius:10px;background:#f5f7f7}}.stat small{{display:block;color:var(--muted)}}.stat strong{{font-size:15px}}
 input,select{{font:inherit;border:1px solid #cbd4db;border-radius:9px;padding:9px;width:100%;background:#fff;color:var(--ink)}}button{{font:inherit;cursor:pointer}}.action{{border:0;border-radius:9px;background:var(--ink);color:#fff;padding:10px 12px;font-weight:650;width:100%;margin-top:7px}}.action.secondary{{background:#e8edf1;color:var(--ink)}}.inline{{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:end}}.bank{{padding:10px 0;border-top:1px solid var(--line)}}.bank-title{{display:flex;justify-content:space-between;font-weight:700;margin-bottom:5px}}.bank-title small{{font-weight:500;color:var(--muted)}}.barangay-list{{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}}.barangay{{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px;text-align:left;color:var(--ink)}}.barangay:hover,.barangay.selected{{border-color:var(--accent);background:#fff2f4}}
 .notice{{padding:10px;background:#fff7e2;border:1px solid #f1dfab;border-radius:10px;color:#604c1d;font-size:12px;margin:10px 0}}.notice.dark{{background:#fff8e6eF;border-color:#f1dfab;color:#604c1d;margin:0 2px 7px}}.status{{font-size:13px;min-height:20px;margin-top:8px;color:#3b6654}}.section{{padding-top:12px;border-top:1px solid var(--line);margin-top:12px}}.loan-row,.resident-row{{font-size:12px;color:var(--muted);padding:4px 0}}.building-card{{border:1px solid var(--line);border-radius:10px;padding:9px;margin:7px 0}}.building-card strong{{display:block}}.building-card small{{color:var(--muted)}}.resource-row{{display:flex;justify-content:space-between;margin:5px 0;font-size:13px}}.progress{{height:8px;background:#e8edf1;border-radius:10px;overflow:hidden;margin:6px 0}}.progress span{{height:100%;display:block;background:#db3152}}.action:disabled{{opacity:.55;cursor:not-allowed}}footer{{max-width:1700px;margin:0 auto;padding:0 clamp(14px,3vw,36px) 20px;color:var(--muted);font-size:12px}}
+@media(prefers-reduced-motion:reduce){{.traffic-car,.village-pulse{{display:none}}}}
 @media(max-width:980px){{main{{grid-template-columns:1fr}}.panel{{order:2;max-height:none}}svg{{min-height:300px}}.map-card{{min-height:0}}.map-note{{width:100%;margin-left:0}}}}
 </style></head>
-<body><header><h1>Bustos, Bulacan · Village Strategy</h1><p>Build your settlement, grow the village, and manage the treasury one game day at a time.</p></header>
+<body><header><h1>Bustos, Bulacan · Village Strategy</h1><p>Your village is ready. Choose an owned green plot to build, or claim a new game plot. End a day to collect production.</p></header>
 <main>
 <section class="map-card" aria-label="Interactive barangay map">
   <div class="map-toolbar">
     <button id="satelliteMode" class="active" type="button" aria-pressed="true">Satellite</button>
-    <button id="territoryMode" type="button" aria-pressed="false">Barangay map</button>
-    <button id="lotMode" type="button" aria-pressed="false">Lots + villagers</button>
+    <button id="territoryMode" type="button" aria-pressed="false">Region map</button>
+    <button id="lotMode" type="button" aria-pressed="true">Village view</button>
+    <button id="roadsMode" class="active" type="button" aria-pressed="true">Roads on</button>
     <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
     <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
-    <span class="map-note">Green: your plots · gold: simulated NPCs · blue: your villagers</span>
+    <button id="resetView" type="button">Reset view</button>
+    <span class="map-note">14 villages · {len(road_connections)} shared links · green plots · gold NPCs · blue villagers</span>
   </div>
-  <div class="notice dark">One land purchase claims one illustrative game plot. The grid and villagers are simulated, not actual cadastral parcels or resident records.</div>
-  <svg id="gameMap" viewBox="0 0 {VIEW_WIDTH} {VIEW_HEIGHT}" role="img" aria-label="Satellite map of Bustos barangays">
+  <div class="notice dark" id="gameGuide">Your starter village is ready: select one of your green plots, choose a building, and press Build. Drag the map to explore; roads connect barangays but are shared infrastructure, never owned land.</div>
+  <svg id="gameMap" viewBox="0 0 {VIEW_WIDTH} {VIEW_HEIGHT}" role="img" aria-label="Living village strategy map">
     <g id="satelliteLayer">{satellite_script}</g>
     <g id="territoryLayer">{''.join(svg_elements)}</g>
+      <g id="labelLayer">{''.join(label_elements)}</g>
     <defs><clipPath id="barangayClip" clipPathUnits="userSpaceOnUse"><path id="clipPath"/></clipPath></defs>
     <g id="lotLayer" clip-path="url(#barangayClip)"></g>
-    <g id="villagerLayer"></g><g id="buildingLayer"></g>
+      <g id="roadLayer">{road_script}</g>
+      <g id="villageLayer">{village_script}</g>
+      <g id="villagerLayer"></g><g id="buildingLayer"></g>
   </svg>
 </section>
 <aside class="panel">
@@ -370,12 +454,12 @@ input,select{{font:inherit;border:1px solid #cbd4db;border-radius:9px;padding:9p
   <div class="progress" aria-label="Experience to next level"><span id="xpProgress" style="width:0%"></span></div>
   <div class="resource-row"><span>🪵 Wood</span><strong id="wood">100</strong><span>🌾 Food</span><strong id="food">100</strong></div>
   <button class="action" id="nextDay" type="button">End day · collect production</button>
-  <div class="notice">Fictional game economy only. Loan limits, land prices and rates are gameplay values, not real bank offers or financial advice.</div>
+  <div class="notice starter-guide" id="starterTip">START HERE · Your starter house and farm are already built. Select a green plot, pick a building below, then build. Roads link villages but are not purchasable land.</div>
   <div class="section"><div class="eyebrow">Selected barangay</div><h2 id="selectedName">Select a territory</h2>
     <div class="stats"><div class="stat"><small>Total boundary area</small><strong id="totalArea">—</strong></div><div class="stat"><small>Your land</small><strong id="ownedArea">0 sqm</strong></div></div>
     <div class="inline"><label class="muted" for="price">Game price / sqm</label><input id="price" type="number" min="1" step="100" aria-label="Game price per square metre in pesos"></div>
-    <div class="inline" style="margin-top:8px"><label class="muted" for="buySqm">Buy area (sqm)</label><input id="buySqm" type="number" min="1" step="1" value="100" aria-label="Land area to purchase in square metres"></div>
-    <button class="action" id="buyLand">Buy land</button><div class="status" id="status" role="status"></div>
+    <div class="inline" style="margin-top:8px"><label class="muted" for="buySqm">Game land area (sqm)</label><input id="buySqm" type="number" min="1" step="50" value="250" aria-label="Game land area to purchase in square metres"></div>
+    <button class="action" id="buyLand">Buy next plot</button><div class="status" id="status" role="status"></div>
   </div>
   <div class="section"><div class="eyebrow">Build on owned land</div>
     <div class="muted" id="lotSelection">Choose a barangay and a game plot on the map.</div>
@@ -392,7 +476,7 @@ input,select{{font:inherit;border:1px solid #cbd4db;border-radius:9px;padding:9p
   </div>
   <div class="section"><div class="eyebrow">Barangays · 14</div><div class="barangay-list">{''.join(sidebar_buttons)}</div></div>
 </aside></main>
-<footer>Areas are GIS estimates from supplied OSM-derived polygons, not cadastral survey measurements. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Boundary data: © OpenStreetMap contributors, ODbL. Simulated residents, plots, costs and progression are game content only. Game progress is stored in this browser.</footer>
+<footer>Areas are GIS estimates from supplied OSM-derived polygons, not cadastral survey measurements. The 13 connecting road links are illustrative shared game infrastructure, not a verified road survey or owned land. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Boundary data: © OpenStreetMap contributors, ODbL. Simulated residents, plots, costs and progression are game content only. Game progress is stored in this browser.</footer>
 <script>
 const barangays={data_script};
 const banks=[
@@ -408,11 +492,13 @@ const buildingTypes={{
 }};
 const levelThresholds=[0,100,250,450,700];
 const creditLimits=[1500000,3000000,5000000,8000000,12000000];
+const starterBarangay='Bonga Mayor';
+const starterPlots=[55,56,65,66];
 const storageKey='bustos-land-economy-v1';
 const money=new Intl.NumberFormat('en-PH',{{style:'currency',currency:'PHP',maximumFractionDigits:0}});
 const number=new Intl.NumberFormat('en-PH',{{maximumFractionDigits:0}});
 const calendarDay=Math.floor(Date.now()/86400000);
-const newGame=()=>({{cash:1500000,holdings:{{}},ownedPlots:{{}},loans:[],prices:{{}},lastDay:calendarDay,gameDay:1,xp:0,wood:100,food:100,buildings:[]}});
+const newGame=()=>({{cash:1500000,holdings:{{[starterBarangay]:1000}},ownedPlots:{{[starterBarangay]:starterPlots}},loans:[],prices:{{}},lastDay:calendarDay,gameDay:1,xp:0,wood:100,food:100,buildings:[{{barangay:starterBarangay,lot:55,kind:'house'}},{{barangay:starterBarangay,lot:56,kind:'farm'}}],starterKitReceived:true,lastBarangay:starterBarangay}});
 let state;
 try{{state=JSON.parse(localStorage.getItem(storageKey))||newGame();}}
 catch(error){{state=newGame();}}
@@ -431,15 +517,27 @@ if(!Number.isFinite(state.xp))state.xp=0;
 if(!Number.isFinite(state.wood))state.wood=100;
 if(!Number.isFinite(state.food))state.food=100;
 if(!Array.isArray(state.buildings))state.buildings=[];
+if(!state.starterKitReceived){{
+  state.cash=Math.max(1500000,state.cash);
+  state.holdings[starterBarangay]=Math.max(1000,Number(state.holdings[starterBarangay])||0);
+  state.ownedPlots[starterBarangay]=Array.from(new Set([...(state.ownedPlots[starterBarangay]||[]),...starterPlots]));
+  if(state.buildings.length===0)state.buildings=[
+    {{barangay:starterBarangay,lot:55,kind:'house'}},
+    {{barangay:starterBarangay,lot:56,kind:'farm'}}
+  ];
+  state.starterKitReceived=true;
+}}
 function save(){{localStorage.setItem(storageKey,JSON.stringify(state));}}
 function accrueInterest(){{
   const days=Math.max(0,calendarDay-state.lastDay);
   if(days){{state.loans.forEach(loan=>{{loan.balance*=Math.pow(1+loan.apr/365,days);}});state.lastDay=calendarDay;save();}}
 }}
 accrueInterest();
-let selected=null;
-let selectedLot=null;
-let activeMode='satellite';
+let selected=state.lastBarangay||starterBarangay;
+if(!barangays.some(barangay=>barangay.name===selected))selected=starterBarangay;
+let selectedLot=(state.ownedPlots[selected]||[]).find(lot=>!state.buildings.some(building=>building.barangay===selected&&Number(building.lot)===Number(lot)))||(state.ownedPlots[selected]||[])[0]||null;
+let activeMode='lots';
+let roadsVisible=true;
 const gameMap=document.getElementById('gameMap');
 const defaultViewBox=[0,0,{VIEW_WIDTH},{VIEW_HEIGHT}];
 function villageLevel(){{
@@ -499,8 +597,8 @@ function updateBarangayPanel(name){{
   document.getElementById('price').value=price;
   document.querySelectorAll('.territory,.barangay').forEach(element=>element.classList.toggle('selected',element.dataset.name===name));
   document.getElementById('lotSelection').textContent=selectedLot
-    ?'Game plot '+String(selectedLot).padStart(2,'0')+' · '+((state.ownedPlots[name]||[]).includes(selectedLot)?'owned':'unowned')+' · simulated grid only.'
-    :'Choose Lots + villagers, then select a game plot.';
+    ?'Game plot '+String(selectedLot).padStart(2,'0')+' · '+((state.ownedPlots[name]||[]).includes(selectedLot)?'owned':'unowned')+' · '+(state.buildings.some(building=>building.barangay===name&&Number(building.lot)===Number(selectedLot))?'already built':'ready to build')+'.'
+    :'No owned empty plot. Buy the next plot to build here.';
   const ownedVillagers=state.buildings.filter(building=>building.barangay===name&&building.kind==='house').length*buildingTypes.house.population;
   document.getElementById('residentSummary').textContent='12 simulated local NPCs · '+ownedVillagers+' of your villagers · game-only population.';
   const residents=item.residents.map((point,index)=>'<div class="resident-row">Resident '+String(index+1).padStart(2,'0')+' · simulated NPC</div>');
@@ -512,7 +610,9 @@ function updateBarangayPanel(name){{
 }}
 function showBarangay(name){{
   selected=name;
-  selectedLot=null;
+  state.lastBarangay=name;
+  selectedLot=(state.ownedPlots[name]||[]).find(lot=>!state.buildings.some(building=>building.barangay===name&&Number(building.lot)===Number(lot)))||(state.ownedPlots[name]||[])[0]||null;
+  save();
   updateBarangayPanel(name);
   if(activeMode==='lots')zoomToSelectedBarangay();
   renderMapLayers();
@@ -544,6 +644,9 @@ function renderMapLayers(){{
     rect.setAttribute('width',cellWidth);rect.setAttribute('height',cellHeight);
     const ownedPlot=(state.ownedPlots[selected]||[]).includes(lot);
     rect.setAttribute('class','lot'+(ownedPlot?' owned':'')+(selectedLot===lot?' selected':''));
+    const title=document.createElementNS('http://www.w3.org/2000/svg','title');
+    title.textContent='Game plot '+String(lot).padStart(2,'0')+' · '+(ownedPlot?'owned':'select to purchase');
+    rect.appendChild(title);
     rect.dataset.lot=lot;rect.addEventListener('click',event=>{{event.stopPropagation();selectedLot=lot;updateBarangayPanel(selected);renderMapLayers();}});
     lotLayer.appendChild(rect);
   }}
@@ -586,16 +689,53 @@ function setMapMode(mode){{
 }}
 document.querySelectorAll('.territory').forEach(path=>path.addEventListener('click',()=>showBarangay(path.dataset.name)));
 document.querySelectorAll('.barangay').forEach(button=>button.addEventListener('click',()=>showBarangay(button.dataset.name)));
+document.querySelectorAll('.village-node').forEach(node=>{{
+  node.addEventListener('click',()=>showBarangay(node.dataset.name));
+  node.addEventListener('keydown',event=>{{if(event.key==='Enter'||event.key===' '){{event.preventDefault();showBarangay(node.dataset.name);}}}});
+}});
 document.getElementById('satelliteMode').addEventListener('click',()=>setMapMode('satellite'));
 document.getElementById('territoryMode').addEventListener('click',()=>setMapMode('territory'));
 document.getElementById('lotMode').addEventListener('click',()=>setMapMode('lots'));
+document.getElementById('roadsMode').addEventListener('click',()=>{{
+  roadsVisible=!roadsVisible;
+  document.getElementById('roadLayer').style.display=roadsVisible?'':'none';
+  document.getElementById('roadsMode').classList.toggle('active',roadsVisible);
+  document.getElementById('roadsMode').textContent=roadsVisible?'Roads on':'Roads off';
+  document.getElementById('roadsMode').setAttribute('aria-pressed',String(roadsVisible));
+}});
 document.getElementById('zoomIn').addEventListener('click',()=>zoomMap(.8));
 document.getElementById('zoomOut').addEventListener('click',()=>zoomMap(1.25));
+document.getElementById('resetView').addEventListener('click',()=>{{
+  if(activeMode==='lots')zoomToSelectedBarangay();
+  else gameMap.setAttribute('viewBox',defaultViewBox.join(' '));
+}});
 function zoomMap(factor){{
   const [x,y,width,height]=gameMap.getAttribute('viewBox').split(' ').map(Number),newWidth=width*factor,newHeight=height*factor;
   if(newWidth<{VIEW_WIDTH/12}||newWidth>{VIEW_WIDTH*2})return;
   gameMap.setAttribute('viewBox',[x+(width-newWidth)/2,y+(height-newHeight)/2,newWidth,newHeight].join(' '));
 }}
+let panStart=null;
+gameMap.addEventListener('pointerdown',event=>{{
+  if(event.target.closest('.territory,.lot,.village-node'))return;
+  const [x,y,width,height]=gameMap.getAttribute('viewBox').split(' ').map(Number);
+  panStart={{clientX:event.clientX,clientY:event.clientY,x,y,width,height}};
+  gameMap.setPointerCapture(event.pointerId);
+  gameMap.classList.add('dragging');
+}});
+gameMap.addEventListener('pointermove',event=>{{
+  if(!panStart)return;
+  const rect=gameMap.getBoundingClientRect();
+  const dx=(event.clientX-panStart.clientX)*panStart.width/rect.width;
+  const dy=(event.clientY-panStart.clientY)*panStart.height/rect.height;
+  gameMap.setAttribute('viewBox',[panStart.x-dx,panStart.y-dy,panStart.width,panStart.height].join(' '));
+}});
+function endPan(){{panStart=null;gameMap.classList.remove('dragging');}}
+gameMap.addEventListener('pointerup',endPan);
+gameMap.addEventListener('pointercancel',endPan);
+gameMap.addEventListener('wheel',event=>{{
+  event.preventDefault();
+  zoomMap(event.deltaY<0?.85:1.18);
+}},{{passive:false}});
 const banksNode=document.getElementById('banks');
 banks.forEach((bank,index)=>{{
   const offer=promoRate(bank,index);
@@ -623,14 +763,15 @@ document.getElementById('buyLand').addEventListener('click',()=>{{
   const owned=state.holdings[selected]||0,available=item.areaSqm-owned;
   const claimedPlots=state.ownedPlots[selected]||[];
   const nextLot=Array.from({{length:100}},(_,index)=>index+1).find(lot=>!claimedPlots.includes(lot));
+  const targetLot=selectedLot&&!claimedPlots.includes(selectedLot)?selectedLot:nextLot;
   const price=Number(state.prices[selected]??item.pricePerSqm);
   if(!Number.isInteger(sqm)||sqm<=0){{setStatus('Enter a whole number of square metres.');return;}}
   if(sqm>available){{setStatus('Only '+number.format(available)+' sqm remain in this barangay.');return;}}
-  if(!nextLot){{setStatus('All 100 illustrative game plots in this barangay are claimed.');return;}}
+  if(!targetLot){{setStatus('All 100 illustrative game plots in this barangay are claimed.');return;}}
   const cost=sqm*price;
   if(cost>state.cash){{setStatus('Not enough cash: land costs '+money.format(cost)+'. Borrow first.');return;}}
-  state.cash-=cost;state.holdings[selected]=owned+sqm;state.ownedPlots[selected]=[...claimedPlots,nextLot];awardExperience(Math.max(1,Math.floor(sqm/100)));save();
-  selectedLot=nextLot;setStatus('Purchased '+number.format(sqm)+' sqm for '+money.format(cost)+'. Your game plot and simulated barangay residents are now visible.');updateEconomy();setMapMode('lots');
+  state.cash-=cost;state.holdings[selected]=owned+sqm;state.ownedPlots[selected]=[...claimedPlots,targetLot];awardExperience(25);save();
+  selectedLot=targetLot;setStatus('Claimed game plot '+String(targetLot).padStart(2,'0')+' for '+money.format(cost)+'. Roads stay shared; they are not included in your land.');updateEconomy();setMapMode('lots');
 }});
 document.querySelectorAll('.build').forEach(button=>button.addEventListener('click',()=>{{
   if(!selected){{setStatus('Select a barangay before building.');return;}}
@@ -675,6 +816,7 @@ document.getElementById('repayLoan').addEventListener('click',()=>{{
   save();setStatus('Repayment applied to your oldest loan first.');updateEconomy();
 }});
 updateEconomy();
+setMapMode('lots');
 </script></body></html>"""
     OUTPUT.write_text(page)
     print(f"Created {OUTPUT} ({OUTPUT.stat().st_size} bytes)")

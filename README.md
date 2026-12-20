@@ -13,13 +13,20 @@ the game and its boundary map remain usable if imagery is unavailable.
 ## Current features
 
 - Browse satellite imagery and select barangays on the map or from the list.
-- Buy land, then inspect an illustrative 10×10 game-plot grid and simulated
-  NPC residents for the selected barangay. Each purchase claims one virtual
-  plot; the grid does not represent actual property boundaries.
+- Start with a ready-made home, farm, 1,000 sqm starter holding, four virtual
+  plots, resources, and ₱1.5M treasury. Older saves receive a one-time starter
+  grant while keeping existing progress.
+- Buy land to claim more space, then select an empty green plot and build.
+  The 10×10 plot grid is an illustrative game board, not actual property
+  boundaries.
 - Construct houses, farms, markets, and lumber yards on owned land.
 - Advance game days to collect market income, produce food and wood, and accrue
   loan interest.
 - Earn experience from land purchases, buildings, and game days to level up.
+- Follow the animated shared-road network linking all 14 barangays; roads are
+  separate infrastructure and never count as owned land.
+- Drag to pan, use the wheel or zoom buttons, click village markers, and reset
+  the map view.
 - View approximate boundary area in square metres.
 - Edit the prototype land price per square metre for each barangay.
 - Start with ₱1,500,000 and borrow up to the current level's outstanding-credit
@@ -28,6 +35,23 @@ the game and its boundary map remain usable if imagery is unavailable.
 - Daily promo APRs and daily interest accrual are simulated locally in the
   browser; loans retain their APR from the day they were taken.
 - Game state is saved in browser local storage.
+
+## Core game rules
+
+- Each land purchase claims one selected virtual plot and adds the entered
+  square metres to the village holding. Road links are generated separately
+  between every barangay; they are shared, free to use, and never included in
+  owned land or building area.
+- A house costs ₱100,000, 30 wood, and 100 sqm, and adds four villagers. A farm
+  costs ₱180,000, 20 wood, and 250 sqm, and produces 15 food per day. A market
+  costs ₱260,000, 35 wood, and 150 sqm, and earns ₱12,000 per day. A lumber
+  yard costs ₱150,000, 25 wood, and 200 sqm, and produces 20 wood per day.
+- Each game day charges one day of loan interest, consumes one food per
+  villager, collects market income, and applies farm/lumber production.
+- Land purchases award 25 XP, buildings award 30 XP, and ending a day awards
+  5 XP. Level thresholds are 0, 100, 250, 450, and 700 XP; borrowing caps are
+  ₱1.5M, ₱3M, ₱5M, ₱8M, and ₱12M respectively. The cap applies to combined
+  outstanding loans.
 
 ## Rebuild the map
 
