@@ -6,9 +6,31 @@ building, resident growth, daily production, and level-based borrowing.
 
 ## Run the prototype
 
-Open `index.html` in a modern browser. The satellite imagery is loaded from
-Esri's World Imagery service and therefore requires an internet connection;
-the game and its boundary map remain usable if imagery is unavailable.
+From the project directory, start the local web server:
+
+```sh
+python3 -m http.server 8000
+```
+
+Open [http://localhost:8000](http://localhost:8000) in a modern browser. Keep
+the terminal running while you play; press `Ctrl+C` there to stop the server.
+You can also open `index.html` directly in a browser. Satellite imagery comes
+from Esri's World Imagery service and requires an internet connection; the
+game and boundary map remain usable if the imagery is unavailable.
+
+## Start playing
+
+1. The game opens at your starter village in Bonga Mayor, with a home, farm,
+   starter land, resources, and ₱1,500,000.
+2. Click a plot on the map to inspect it. Green plots are yours; click an
+   unowned plot to preview it.
+3. To claim a plot, set its game land area and click **Buy next plot**. Choose
+   a building in the panel and click **Build**.
+4. Click **Back to village** to return to the barangay map. Click **End day**
+   to collect production and advance village growth.
+
+Your progress is saved in this browser. The plot map and inside-lot view are
+illustrative game graphics, not actual property surveys or photographs.
 
 ## Current features
 
@@ -23,10 +45,11 @@ the game and its boundary map remain usable if imagery is unavailable.
 - Advance game days to collect market income, produce food and wood, and accrue
   loan interest.
 - Earn experience from land purchases, buildings, and game days to level up.
-- Follow the animated shared-road network linking all 14 barangays; roads are
-  separate infrastructure and never count as owned land.
-- Drag to pan, use the wheel or zoom buttons, click village markers, and reset
-  the map view.
+- View OpenStreetMap road lines over the satellite imagery using the same map
+  projection; roads are shared infrastructure, not owned land.
+- Click any game plot to open its inside-lot view. The displayed plot footprint
+  scales with its recorded square metres; return with **Back to village**.
+- Drag to pan, use the wheel or zoom buttons, and reset the map view.
 - View approximate boundary area in square metres.
 - Edit the prototype land price per square metre for each barangay.
 - Start with ₱1,500,000 and borrow up to the current level's outstanding-credit
@@ -38,10 +61,10 @@ the game and its boundary map remain usable if imagery is unavailable.
 
 ## Core game rules
 
-- Each land purchase claims one selected virtual plot and adds the entered
-  square metres to the village holding. Road links are generated separately
-  between every barangay; they are shared, free to use, and never included in
-  owned land or building area.
+- Each land purchase claims the selected virtual plot and records its entered
+  square metres. Plot footprints scale with the recorded area so larger
+  purchases appear larger. Road geometry is a separate OSM layer;
+  roads are shared and never included in owned land or building area.
 - A house costs ₱100,000, 30 wood, and 100 sqm, and adds four villagers. A farm
   costs ₱180,000, 20 wood, and 250 sqm, and produces 15 food per day. A market
   costs ₱260,000, 35 wood, and 150 sqm, and earns ₱12,000 per day. A lumber
@@ -63,18 +86,21 @@ python3 tools/build_bustos_map.py
 ```
 
 The generator uses only the Python standard library. Source boundaries are in
-`data/bustos_barangays.geojson`.
+`data/bustos_barangays.geojson`; the packaged OSM road extract is
+`data/bustos_roads.geojson`.
 
 ## Data and economy notes
 
 Barangay areas are calculated from the supplied GeoJSON polygons using an
 equal-area projection. They are GIS estimates, not cadastral survey areas.
-The source GeoJSON contains OpenStreetMap relation identifiers; attribution is
-included in the map. OpenStreetMap data is available under the Open Database
-License (ODbL).
+Boundaries and the road extract in `data/bustos_roads.geojson` are
+OpenStreetMap-derived; attribution is included in the map. Road geometry is
+for visual alignment and is not an official road survey. OpenStreetMap data is
+available under the Open Database License (ODbL).
 
 Land prices, bank APRs, promotions, credit tiers, game plots, and resident
-markers are illustrative game content. The plot grid is not cadastral data, and
+markers and the inside-lot scene are illustrative game content. The plot grid
+is not cadastral data, and
 the simulated NPCs are not real residents or a complete resident registry.
 Nothing is verified current property information, an actual bank product, or
 financial advice. The prototype does not connect to banks, a server, or other
