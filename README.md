@@ -6,17 +6,29 @@ building, resident growth, daily production, and level-based borrowing.
 
 ## Run the prototype
 
-From the project directory, start the local web server:
+From the project directory, run the Python game manager:
 
 ```sh
-python3 -m http.server 8000
+python3 tools/manage_game.py
 ```
 
-Open [http://localhost:8000](http://localhost:8000) in a modern browser. Keep
-the terminal running while you play; press `Ctrl+C` there to stop the server.
-You can also open `index.html` directly in a browser. Satellite imagery comes
-from Esri's World Imagery service and requires an internet connection; the
-game and boundary map remain usable if the imagery is unavailable.
+It prepares the map files if needed, rebuilds `index.html`, and starts a local
+server at [http://localhost:8000](http://localhost:8000). Open that address in
+a modern browser. Keep the terminal running while you play; press `Ctrl+C`
+there to stop the server. Python's standard library is all that is required.
+
+The boundary GeoJSON is bundled with the project. The road GeoJSON is bundled
+too, and is downloaded automatically from OpenStreetMap if it is missing. To
+fetch a fresh road extract and rebuild the game, run:
+
+```sh
+python3 tools/manage_game.py --refresh-roads
+```
+
+To only prepare the files and rebuild the page without starting the server,
+run `python3 tools/manage_game.py --no-server`. Satellite imagery comes from
+Esri's World Imagery service and requires an internet connection; the game and
+boundary map remain usable if the imagery is unavailable.
 
 ## Start playing
 
@@ -87,7 +99,8 @@ python3 tools/build_bustos_map.py
 
 The generator uses only the Python standard library. Source boundaries are in
 `data/bustos_barangays.geojson`; the packaged OSM road extract is
-`data/bustos_roads.geojson`.
+`data/bustos_roads.geojson`. For normal setup and launch, use
+`python3 tools/manage_game.py`.
 
 ## Data and economy notes
 
