@@ -4,9 +4,27 @@ A lightweight browser strategy game set in Bustos, Bulacan. It displays the
 municipality's 14 barangay boundaries and simulates land purchases, village
 building, resident growth, daily production, and level-based borrowing.
 
-## Run the prototype
+## Download and set up
 
-From the project directory, run the Python game manager:
+You need Git (if cloning) and Python 3. No Python packages need to be
+installed.
+
+To download with Git, open a terminal and run:
+
+```sh
+git clone https://github.com/jobertcanoza-8/bustos-village-strategy.git
+cd bustos-village-strategy
+```
+
+Alternatively, visit the
+[GitHub repository](https://github.com/jobertcanoza-8/bustos-village-strategy),
+choose **Code → Download ZIP**, and extract the ZIP file. Open a terminal in
+the extracted `bustos-village-strategy` project folder before running the
+commands below.
+
+## Run the game
+
+From the project directory, start the game manager:
 
 ```sh
 python3 tools/manage_game.py
@@ -15,7 +33,8 @@ python3 tools/manage_game.py
 It prepares the map files if needed, rebuilds `index.html`, and starts a local
 server at [http://localhost:8000](http://localhost:8000). Open that address in
 a modern browser. Keep the terminal running while you play; press `Ctrl+C`
-there to stop the server. Python's standard library is all that is required.
+there to stop the server. On Windows, use `py -3 tools/manage_game.py` instead
+of `python3 tools/manage_game.py`.
 
 The boundary GeoJSON is bundled with the project. The road GeoJSON is bundled
 too, and is downloaded automatically from OpenStreetMap if it is missing. To
