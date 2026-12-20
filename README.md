@@ -16,6 +16,11 @@ git clone https://github.com/jobertcanoza-8/bustos-village-strategy.git
 cd bustos-village-strategy
 ```
 
+Run those commands from a folder where you can create files, such as your
+Downloads folder. Do not run `git clone` from `C:\Windows\system32`; Windows
+does not allow normal users to create the project folder there. If using
+PowerShell, the automatic block below works from any directory.
+
 In Windows PowerShell, paste this block from any directory. It downloads the
 project ZIP into your user folder if the game is not already there, then
 launches it. Git is not required:
@@ -42,6 +47,7 @@ if (-not (Test-Path $managerPath)) {
 }
 
 Set-Location $projectPath
+$env:PYTHONUTF8 = '1'
 py -3 tools/manage_game.py
 if ($LASTEXITCODE -ne 0) {
     throw "The game manager exited with code $LASTEXITCODE."

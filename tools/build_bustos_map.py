@@ -898,7 +898,7 @@ document.getElementById('repayLoan').addEventListener('click',()=>{{
 updateEconomy();
 setMapMode('lots');
 </script></body></html>"""
-    OUTPUT.write_text(page)
+    OUTPUT.write_text(page, encoding="utf-8")
     print(f"Created {OUTPUT} ({OUTPUT.stat().st_size} bytes)")
     for feature in sorted(features, key=lambda item: item["properties"]["name"]):
         name = feature["properties"]["name"]
