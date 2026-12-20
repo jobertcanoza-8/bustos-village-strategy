@@ -16,6 +16,41 @@ git clone https://github.com/jobertcanoza-8/bustos-village-strategy.git
 cd bustos-village-strategy
 ```
 
+In Windows PowerShell, paste this block from any directory. It downloads the
+project ZIP into your user folder if the game is not already there, then
+launches it. Git is not required:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$projectPath = Join-Path $HOME 'bustos-village-strategy'
+$managerPath = Join-Path $projectPath 'tools\manage_game.py'
+
+if (-not (Test-Path $managerPath)) {
+    if (Test-Path $projectPath) {
+        throw "The folder $projectPath exists but is not a game folder. Rename it, then run this block again."
+    }
+
+    $zipPath = Join-Path $env:TEMP 'bustos-village-strategy-main.zip'
+    Invoke-WebRequest `
+        -Uri 'https://github.com/jobertcanoza-8/bustos-village-strategy/archive/refs/heads/main.zip' `
+        -OutFile $zipPath
+    Expand-Archive -LiteralPath $zipPath -DestinationPath $env:TEMP -Force
+    Move-Item `
+        -LiteralPath (Join-Path $env:TEMP 'bustos-village-strategy-main') `
+        -Destination $projectPath
+    Remove-Item -LiteralPath $zipPath -Force
+}
+
+Set-Location $projectPath
+py -3 tools/manage_game.py
+if ($LASTEXITCODE -ne 0) {
+    throw "The game manager exited with code $LASTEXITCODE."
+}
+```
+
+This requires Python 3 and an internet connection for the initial download.
+On later runs, paste the same block again to launch the existing copy.
+
 Alternatively, visit the
 [GitHub repository](https://github.com/jobertcanoza-8/bustos-village-strategy),
 choose **Code → Download ZIP**, and extract the ZIP file. Open a terminal in
@@ -33,8 +68,7 @@ python3 tools/manage_game.py
 It prepares the map files if needed, rebuilds `index.html`, and starts a local
 server at [http://localhost:8000](http://localhost:8000). Open that address in
 a modern browser. Keep the terminal running while you play; press `Ctrl+C`
-there to stop the server. On Windows, use `py -3 tools/manage_game.py` instead
-of `python3 tools/manage_game.py`.
+there to stop the server.
 
 The boundary GeoJSON is bundled with the project. The road GeoJSON is bundled
 too, and is downloaded automatically from OpenStreetMap if it is missing. To
